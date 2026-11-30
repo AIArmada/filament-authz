@@ -61,7 +61,7 @@ class ImpersonationBannerMiddleware
             return false;
         }
 
-        $contentType = $response->headers->get('Content-Type', '');
+        $contentType = $response->headers->get('Content-Type') ?? '';
 
         if (! str_contains($contentType, 'text/html') && $contentType !== '') {
             return false;
@@ -88,7 +88,7 @@ class ImpersonationBannerMiddleware
             : ($user->name ?? $user->email ?? 'User');
 
         $leaveUrl = htmlspecialchars(route('filament-authz.impersonate.leave'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $csrfToken = htmlspecialchars(csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $csrfToken = htmlspecialchars(csrf_token() ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $message = htmlspecialchars((string) __('filament-authz::filament-authz.impersonate.banner_message', ['name' => $userName]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $leaveText = htmlspecialchars((string) __('filament-authz::filament-authz.impersonate.leave'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 

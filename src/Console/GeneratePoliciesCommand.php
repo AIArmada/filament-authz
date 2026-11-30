@@ -118,7 +118,7 @@ class GeneratePoliciesCommand extends Command
         $panelId = $this->option('panel');
 
         if ($panelId !== null) {
-            return $panelId;
+            return is_string($panelId) || is_int($panelId) ? (string) $panelId : null;
         }
 
         $panels = collect(Filament::getPanels())->keys()->all();
@@ -130,10 +130,10 @@ class GeneratePoliciesCommand extends Command
         }
 
         if (count($panels) === 1) {
-            return $panels[0];
+            return (string) $panels[0];
         }
 
-        return select(
+        return (string) select(
             label: 'Which panel?',
             options: $panels,
         );

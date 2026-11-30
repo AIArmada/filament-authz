@@ -116,7 +116,7 @@ class ViewUser extends ViewRecord
         /** @var Collection<int, Model> $roles */
         $roles = $user->getRelationValue('roles');
 
-        return $roles->pluck('name')->toArray();
+        return array_values($roles->pluck('name')->map(static fn (mixed $name): string => (string) $name)->all());
     }
 
     /**
@@ -131,7 +131,7 @@ class ViewUser extends ViewRecord
         /** @var Collection<int, Model> $permissions */
         $permissions = $user->getDirectPermissions();
 
-        return $permissions->pluck('name')->toArray();
+        return array_values($permissions->pluck('name')->map(static fn (mixed $name): string => (string) $name)->all());
     }
 
     private function resolveAffiliate(Model $user): ?AffiliateAccountSnapshot

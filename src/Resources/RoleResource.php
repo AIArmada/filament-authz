@@ -14,6 +14,7 @@ use AIArmada\FilamentAuthz\Resources\RoleResource\Pages;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Schemas\RoleForm;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Tables\RoleTable;
 use Closure;
+use Filament\Clusters\Cluster;
 use Filament\Panel;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -334,7 +335,7 @@ class RoleResource extends Resource
     {
         $cluster = config('filament-authz.navigation.cluster');
 
-        return is_string($cluster) ? $cluster : null;
+        return is_string($cluster) && is_a($cluster, Cluster::class, true) ? $cluster : null;
     }
 
     public static function shouldRegisterNavigation(): bool

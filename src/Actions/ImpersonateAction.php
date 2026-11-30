@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ImpersonateAction extends Action
 {
-    protected Model | Authenticatable | null $targetRecord = null;
+    protected ?Authenticatable $targetRecord = null;
 
     public static function getDefaultName(): ?string
     {
@@ -64,14 +64,12 @@ class ImpersonateAction extends Action
      */
     public function record(Model | Authenticatable | array | Closure | string | null $record): static
     {
-        if ($record instanceof Model || $record instanceof Authenticatable) {
-            $this->targetRecord = $record;
-        }
+        $this->targetRecord = $record instanceof Authenticatable ? $record : null;
 
-        return parent::record($record);
+        return parent::record($record instanceof Authenticatable && ! $record instanceof Model ? null : $record);
     }
 
-    protected function getTargetUser(): Model | Authenticatable | null
+    protected function getTargetUser(): ?Authenticatable
     {
         return $this->targetRecord;
     }
@@ -147,10 +145,6 @@ class ImpersonateAction extends Action
         $manager = app(ImpersonationApi::class);
 
         if ($currentUser === null || $targetUser === null) {
-            return false;
-        }
-
-        if (! $targetUser instanceof Authenticatable) {
             return false;
         }
 

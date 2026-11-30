@@ -118,6 +118,8 @@ class EntityDiscoveryService
         $prefix = config('filament-authz.widgets.prefix', 'widget');
 
         return collect($panel->getWidgets())
+            ->map(static fn ($widget): string => is_string($widget) ? $widget : $widget->widget)
+            ->unique()
             ->filter(fn (string $widget): bool => ! in_array($widget, $excludedWidgets, true))
             ->map(function (string $widget) use ($prefix): array {
                 /** @var class-string<Widget> $widget */
@@ -140,11 +142,10 @@ class EntityDiscoveryService
      */
     public function getPermissions(?Panel $panel = null): array
     {
-        return $this->discover($panel)
+        return array_values($this->discover($panel)
             ->pluck('permission')
             ->unique()
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

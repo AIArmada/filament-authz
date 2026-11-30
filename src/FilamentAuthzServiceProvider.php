@@ -92,11 +92,11 @@ class FilamentAuthzServiceProvider extends PackageServiceProvider
         };
 
         if (class_exists(RequestReceived::class)) {
-            $this->app['events']->listen(RequestReceived::class, $flush);
+            $this->app->make('events')->listen(RequestReceived::class, $flush);
         }
 
         if (class_exists(RequestTerminated::class)) {
-            $this->app['events']->listen(RequestTerminated::class, $flush);
+            $this->app->make('events')->listen(RequestTerminated::class, $flush);
         }
     }
 }

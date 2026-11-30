@@ -71,6 +71,7 @@ final class PermissionTabFactory
 
     protected static function getResourcesTab(): Tab
     {
+        /** @var Collection<int, array{class: class-string, permissions: array<string, string>, label: string}> $resources */
         $resources = FilamentAuthz::getResources();
         $count = $resources->sum(fn (array $r): int => count($r['permissions']));
         $plugin = static::getPlugin();
@@ -100,7 +101,7 @@ final class PermissionTabFactory
     }
 
     /**
-     * @param  Collection<string, Collection<int, array<string, mixed>>>  $grouped
+     * @param  Collection<string, Collection<int, array{class: class-string, permissions: array<string, string>, label: string}>>  $grouped
      * @return array<Section>
      */
     protected static function getGroupedResourceSections(Collection $grouped, ?FilamentAuthzPlugin $plugin): array
@@ -108,7 +109,6 @@ final class PermissionTabFactory
         $sections = [];
 
         foreach ($grouped as $packageName => $resources) {
-            $permissionCount = $resources->sum(fn (array $r): int => count($r['permissions']));
             $resourceCount = $resources->count();
             $searchableLabels = $resources->map(fn (array $r): string => Str::lower(static::normalizeLabel($r['label'])))->values()->all();
             $searchTerms = static::escapeForVisibleJs(implode('|', $searchableLabels));
@@ -176,6 +176,7 @@ final class PermissionTabFactory
 
     protected static function getPagesTab(): Tab
     {
+        /** @var Collection<int, array{class: class-string, permission: string, label: string}> $pages */
         $pages = FilamentAuthz::getPages();
         $plugin = static::getPlugin();
 
@@ -207,7 +208,7 @@ final class PermissionTabFactory
     }
 
     /**
-     * @param  Collection<string, Collection<int, array<string, mixed>>>  $grouped
+     * @param  Collection<string, Collection<int, array{class: class-string, permission: string, label: string}>>  $grouped
      * @return array<Section>
      */
     protected static function getGroupedPageSections(Collection $grouped, int $checkboxColumns): array
@@ -247,6 +248,7 @@ final class PermissionTabFactory
 
     protected static function getWidgetsTab(): Tab
     {
+        /** @var Collection<int, array{class: class-string, permission: string, label: string}> $widgets */
         $widgets = FilamentAuthz::getWidgets();
         $plugin = static::getPlugin();
 
@@ -278,7 +280,7 @@ final class PermissionTabFactory
     }
 
     /**
-     * @param  Collection<string, Collection<int, array<string, mixed>>>  $grouped
+     * @param  Collection<string, Collection<int, array{class: class-string, permission: string, label: string}>>  $grouped
      * @return array<Section>
      */
     protected static function getGroupedWidgetSections(Collection $grouped, int $checkboxColumns): array
@@ -328,7 +330,7 @@ final class PermissionTabFactory
             ->label(__('filament-authz::filament-authz.tabs.custom'))
             ->icon('heroicon-o-cog-6-tooth')
             ->badge(count($custom))
-            ->visible(! empty($custom))
+            ->visible(empty($custom) === false)
             ->schema([
                 Section::make(__('filament-authz::filament-authz.section.custom'))
                     ->description(__('filament-authz::filament-authz.section.custom_description'))
@@ -477,7 +479,7 @@ final class PermissionTabFactory
         /** @var list<string> $customPermissions */
         $customPermissions = array_map('strval', array_keys(FilamentAuthz::getCustomPermissions()));
 
-        return Collection::make([
+        return array_values(Collection::make([
             ...$resourcePermissions,
             ...$pagePermissions,
             ...$widgetPermissions,
@@ -485,8 +487,7 @@ final class PermissionTabFactory
             ...$customPermissions,
         ])->filter(static fn (string $name): bool => $name !== '')
             ->unique()
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
@@ -497,17 +498,17 @@ final class PermissionTabFactory
      */
     public static function setPermissionStateForRecord(CheckboxList $component, ?Model $record): void
     {
-        if ($record === null || ! method_exists($record, 'permissions')) {
+        if ($record === null || method_exists($record, 'permissions') === false) {
             return;
         }
 
-        if (! $record->relationLoaded('permissions')) {
+        if ($record->relationLoaded('permissions') === false) {
             $record->load('permissions');
         }
 
         $permissions = $record->getRelationValue('permissions');
 
-        if (! $permissions instanceof Collection) {
+        if (($permissions instanceof Collection) === false) {
             return;
         }
 
@@ -531,7 +532,7 @@ final class PermissionTabFactory
     {
         $sets = self::$recordPermissionSets ??= new WeakMap;
 
-        if (! isset($sets[$permissions])) {
+        if (isset($sets[$permissions]) === false) {
             $names = $permissions->pluck('name')
                 ->filter(static fn (mixed $name): bool => is_string($name))
                 ->values()
@@ -553,7 +554,7 @@ final class PermissionTabFactory
     {
         $plugin = static::getPlugin();
 
-        if (! $plugin?->hasLocalizedPermissionLabels()) {
+        if ($plugin?->hasLocalizedPermissionLabels() !== true) {
             return $permissions;
         }
 
@@ -592,8 +593,10 @@ final class PermissionTabFactory
     /**
      * Group items by their package namespace.
      *
-     * @param  Collection<int, array<string, mixed>>  $items
-     * @return Collection<string, Collection<int, array<string, mixed>>>
+     * @template T of array<string, mixed>
+     *
+     * @param  Collection<int, T>  $items
+     * @return Collection<string, Collection<int, T>>
      */
     public static function groupByPackage(Collection $items): Collection
     {

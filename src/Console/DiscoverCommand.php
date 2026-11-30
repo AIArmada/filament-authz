@@ -47,6 +47,13 @@ class DiscoverCommand extends Command
             }
         }
 
+        if (! is_string($panelId) && ! is_int($panelId)) {
+            warning('Invalid panel identifier.');
+
+            return self::FAILURE;
+        }
+
+        $panelId = (string) $panelId;
         $panel = Filament::getPanel($panelId);
 
         if ($panel === null) {
@@ -89,7 +96,7 @@ class DiscoverCommand extends Command
         }
 
         if ($this->option('create') || confirm('Create these permissions in the database?', default: false)) {
-            $this->createPermissions($entities->pluck('permission')->unique()->all());
+            $this->createPermissions(array_values($entities->map(static fn (array $entity): string => (string) $entity['permission'])->unique()->all()));
         }
 
         return self::SUCCESS;
@@ -100,7 +107,7 @@ class DiscoverCommand extends Command
      */
     protected function createPermissions(array $permissions): void
     {
-        $guards = $this->validateGuards((array) config('authz.guards', ['web']));
+        $guards = $this->validateGuards(array_values(array_filter((array) config('authz.guards', ['web']), 'is_string')));
 
         if ($guards === []) {
             warning('No valid guards configured.');

@@ -51,7 +51,7 @@ class SeederCommand extends Command
             return self::FAILURE;
         }
 
-        $option = $this->option('option');
+        $option = $this->option('option') ?? 'all';
 
         if ($this->option('generate')) {
             $this->generatePermissions();
@@ -110,6 +110,13 @@ class SeederCommand extends Command
         }
 
         if ($panelId !== null) {
+            if (! is_string($panelId) && ! is_int($panelId)) {
+                warning('Invalid panel identifier.');
+
+                return;
+            }
+
+            $panelId = (string) $panelId;
             $panel = Filament::getPanel($panelId);
 
             if ($panel === null) {
@@ -237,7 +244,7 @@ PHP;
         foreach ($roles as $role) {
             $result[$role->name] = [
                 'guard' => (string) $role->getAttribute('guard_name'),
-                'permissions' => $role->permissions->pluck('name')->toArray(),
+                'permissions' => array_values($role->permissions->pluck('name')->map(static fn (mixed $name): string => (string) $name)->all()),
             ];
         }
 
