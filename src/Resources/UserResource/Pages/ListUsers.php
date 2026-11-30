@@ -24,7 +24,7 @@ class ListUsers extends ListRecords
     {
         $table = parent::table($table);
 
-        $table->recordUrl(fn ($record): ?string => $this->getResourceUrl('view', ['record' => $record]));
+        $table->recordUrl(fn ($record): string => $this->getResourceUrl('view', ['record' => $record]));
 
         return $table;
     }

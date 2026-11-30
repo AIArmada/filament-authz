@@ -80,6 +80,7 @@ class Authz extends BaseAuthz
         return $this->discoveryCache['panels'];
     }
 
+    /** @return list<string> */
     public function getAllPermissions(?Panel $panel = null): array
     {
         $permissions = [];
@@ -137,6 +138,7 @@ class Authz extends BaseAuthz
         return $permission;
     }
 
+    /** @return array<string, string> */
     public function getResourcePermissions(string $resourceClass, ?Panel $panel = null): array
     {
         $resource = $this->getResources($panel)->first(fn (array $r): bool => $r['class'] === $resourceClass);
@@ -290,6 +292,7 @@ class Authz extends BaseAuthz
         return str(class_basename($resource))->beforeLast('Resource')->headline()->toString();
     }
 
+    /** @return list<string> */
     protected function getResourceActions(string $resource): array
     {
         $actions = (array) config('filament-authz.resources.actions', []);

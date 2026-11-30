@@ -42,10 +42,6 @@ final class ImpersonationActorAuth
             return 'null';
         }
 
-        if (is_scalar($teamId)) {
-            return (string) $teamId;
-        }
-
-        return $teamId::class . '#' . spl_object_id($teamId);
+        return (string) $teamId;
     }
 }

@@ -55,6 +55,7 @@ class FilamentAuthzPlugin implements Plugin
 
     protected string | Closure | null $navigationBadge = null;
 
+    /** @var string|array<string>|Closure|null */
     protected string | array | Closure | null $navigationBadgeColor = null;
 
     protected string | Closure | null $navigationParentItem = null;
@@ -185,10 +186,6 @@ class FilamentAuthzPlugin implements Plugin
         $this->panel = $panel;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Resource Registration
-    // ─────────────────────────────────────────────────────────────────────────
-
     public function roleResource(bool | Closure $condition = true): static
     {
         $this->registerRoleResource = $condition;
@@ -202,10 +199,6 @@ class FilamentAuthzPlugin implements Plugin
 
         return $this;
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Navigation
-    // ─────────────────────────────────────────────────────────────────────────
 
     public function navigationGroup(string | Closure | null $group): static
     {
@@ -283,10 +276,6 @@ class FilamentAuthzPlugin implements Plugin
         return $this;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Entity Exclusions
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * @param  list<class-string> | Closure  $resources
      */
@@ -326,10 +315,6 @@ class FilamentAuthzPlugin implements Plugin
 
         return $this;
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // UI Configuration
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * @param  array<string, int> | int | Closure  $columns
@@ -406,9 +391,6 @@ class FilamentAuthzPlugin implements Plugin
         return $this;
     }
 
-    /**
-     * Enable localized permission labels based on configured translations.
-     */
     public function localizePermissionLabels(bool | Closure $condition = true): static
     {
         $this->localizePermissionLabels = $condition;
@@ -440,10 +422,6 @@ class FilamentAuthzPlugin implements Plugin
         return $this;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Permission Configuration
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * Set permission key case format.
      *
@@ -463,13 +441,6 @@ class FilamentAuthzPlugin implements Plugin
         return $this;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Multi-Tenancy / Panel Scoping
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Scope roles/permissions to the current tenant (team).
-     */
     public function scopeToTenant(bool | Closure $condition = true): static
     {
         $this->scopedToTenant = $condition;
@@ -490,10 +461,6 @@ class FilamentAuthzPlugin implements Plugin
         return $this;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // State Checks
-    // ─────────────────────────────────────────────────────────────────────────
-
     public function isScopedToTenant(): bool
     {
         return (bool) ($this->evaluate($this->scopedToTenant) ?? true);
@@ -508,10 +475,6 @@ class FilamentAuthzPlugin implements Plugin
     {
         return $this->evaluate($this->localizePermissionLabels);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Getters
-    // ─────────────────────────────────────────────────────────────────────────
 
     public function getPanel(): ?Panel
     {
@@ -855,13 +818,8 @@ class FilamentAuthzPlugin implements Plugin
         return is_array($options) ? $options : null;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Internal
-    // ─────────────────────────────────────────────────────────────────────────
-
     protected function applyConfigOverrides(Panel $panel): void
     {
-        // Navigation settings
         if ($this->navigationGroup !== null) {
             config()->set('filament-authz.navigation.group', $this->evaluate($this->navigationGroup));
         }
@@ -911,7 +869,6 @@ class FilamentAuthzPlugin implements Plugin
             config()->set('filament-authz.role_resource.scope_options', $this->roleScopeOptions);
         }
 
-        // Permission configuration
         if ($this->permissionCase !== null) {
             config()->set('authz.permissions.case', $this->evaluate($this->permissionCase));
         }
@@ -947,18 +904,14 @@ class FilamentAuthzPlugin implements Plugin
 
     protected function shouldRegisterUserResource(Panel $panel): bool
     {
-        // Check if user resource is explicitly disabled
         if (! config('filament-authz.user_resource.enabled', true)) {
             return false;
         }
 
-        // Always register if auto_register is disabled
         if (! config('filament-authz.user_resource.auto_register', true)) {
             return false;
         }
 
-        // With auto_register enabled, always register the UserResource
-        // The resource will be available and discoverable by Filament
         return true;
     }
 }

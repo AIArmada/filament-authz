@@ -78,6 +78,7 @@ final class UserAuthzForm
             });
     }
 
+    /** @param array<array-key, mixed> $state */
     protected static function syncDirectPermissions(Model $record, array $state): void
     {
         if (! method_exists($record, 'permissions')) {
@@ -191,6 +192,7 @@ final class UserAuthzForm
         $component->state($filteredRoleIds);
     }
 
+    /** @param array<array-key, mixed> $state */
     protected static function syncRolesAcrossScopes(Model $record, array $state): void
     {
         if (! method_exists($record, 'syncRoles')) {
@@ -212,7 +214,10 @@ final class UserAuthzForm
         $record->unsetRelation('roles')->unsetRelation('permissions');
     }
 
-    /** @return list<string> */
+    /**
+     * @param  array<array-key, mixed>  $state
+     * @return list<string>
+     */
     private static function normalizeSelection(array $state): array
     {
         $ids = [];
