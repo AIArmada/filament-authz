@@ -110,13 +110,10 @@ class ImpersonateTableAction extends Action
             return false;
         }
 
-        // Actor authorization is memoized per request; run it before the
-        // per-target scope query so unauthorized actors skip that query.
         if (! $this->isActorAuthorizedToImpersonate($currentUser)) {
             return false;
         }
 
-        // Scope check must run regardless of canImpersonate() — they are orthogonal.
         return $manager->canAccessTarget($record);
     }
 
@@ -170,7 +167,6 @@ class ImpersonateTableAction extends Action
             return false;
         }
 
-        // Re-validate actor authorization in the execution path (defense-in-depth).
         if (! $this->isActorAuthorizedToImpersonate($currentUser)) {
             return false;
         }
@@ -184,8 +180,6 @@ class ImpersonateTableAction extends Action
         $success = $manager->take($currentUser, $record, $guard, $backTo);
 
         if ($success) {
-            // Whitelist-validate the redirect destination server-side.
-            // The form Select only shows panel paths, but form data can be forged.
             $sanitizedRedirectTo = $this->sanitizeRedirectPath($redirectTo);
 
             $this->redirect($sanitizedRedirectTo, navigate: false);

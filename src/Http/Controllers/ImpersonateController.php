@@ -30,9 +30,6 @@ class ImpersonateController
             abort(403, 'Already impersonating');
         }
 
-        // Authorize the actor before resolving the target so unauthenticated
-        // or unauthorized callers cannot use 404-vs-403 responses as a
-        // user-existence oracle.
         if (! self::isAuthorizedImpersonator($currentUser)) {
             abort(403, 'Not authorized to impersonate users');
         }
@@ -49,7 +46,6 @@ class ImpersonateController
             abort(404, 'User not found');
         }
 
-        // Verify permissions
         if ($currentUser::class === $targetUser::class && (string) $currentUser->getAuthIdentifier() === (string) $targetUser->getAuthIdentifier()) {
             abort(403, 'Cannot impersonate yourself');
         }
@@ -67,7 +63,6 @@ class ImpersonateController
 
         $redirectTo = self::sanitizeRedirectPath($request->input('redirect_to', '/'));
 
-        // Redirect to the selected destination (with the new session/CSRF token)
         return redirect($redirectTo)->with('status', __('filament-authz::filament-authz.impersonate.started_message', ['name' => $targetUser->name ?? $targetUser->email ?? 'User']));
     }
 

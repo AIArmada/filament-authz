@@ -3,22 +3,12 @@
 declare(strict_types=1);
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Navigation
-    |--------------------------------------------------------------------------
-    */
     'navigation' => [
         'roles' => 'Roles',
         'permissions' => 'Permissions',
         'group' => 'Settings',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Resource Labels
-    |--------------------------------------------------------------------------
-    */
     'resource' => [
         'role' => [
             'label' => 'Role',
@@ -30,11 +20,6 @@ return [
         ],
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Form Fields
-    |--------------------------------------------------------------------------
-    */
     'form' => [
         'name' => 'Name',
         'name_placeholder' => 'Enter role name',
@@ -52,11 +37,6 @@ return [
         'select_all_message' => 'Enables/Disables all permissions for this role',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Table Columns
-    |--------------------------------------------------------------------------
-    */
     'table' => [
         'name' => 'Name',
         'guard_name' => 'Guard',
@@ -67,11 +47,6 @@ return [
         'updated_at' => 'Updated',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Filters
-    |--------------------------------------------------------------------------
-    */
     'filter' => [
         'guard' => 'Guard',
         'all_guards' => 'All Guards',
@@ -81,11 +56,6 @@ return [
         'has_permissions' => 'Has Permissions',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Tabs
-    |--------------------------------------------------------------------------
-    */
     'tabs' => [
         'resources' => 'Resources',
         'pages' => 'Pages',
@@ -95,11 +65,6 @@ return [
         'direct_permissions' => 'Additional Permissions',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Search
-    |--------------------------------------------------------------------------
-    */
     'search' => [
         'resources' => 'Search Resources',
         'resources_placeholder' => 'Type to filter resources...',
@@ -112,11 +77,6 @@ return [
         'clear_widgets' => 'Clear widget search',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Sections
-    |--------------------------------------------------------------------------
-    */
     'section' => [
         'role_details' => 'Role Details',
         'role_details_description' => 'Define the role name and the guard it applies to.',
@@ -136,21 +96,11 @@ return [
         'direct_permissions_description' => 'Manage extra application permissions not listed in the Resource/Page/Widget tabs.',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty State
-    |--------------------------------------------------------------------------
-    */
     'empty_state' => [
         'heading' => 'No roles yet',
         'description' => 'Create roles to manage access permissions for your users.',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Notifications
-    |--------------------------------------------------------------------------
-    */
     'notification' => [
         'role_created' => 'Role created successfully',
         'role_updated' => 'Role updated successfully',
@@ -158,18 +108,8 @@ return [
         'permissions_synced' => 'Permissions synced successfully',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Messages
-    |--------------------------------------------------------------------------
-    */
     'forbidden' => 'You do not have permission to access this resource.',
 
-    /*
-    |--------------------------------------------------------------------------
-    | Resource Permission Prefixes
-    |--------------------------------------------------------------------------
-    */
     'resource_permission_prefixes' => [
         'view' => 'View',
         'viewAny' => 'View Any',
@@ -185,11 +125,6 @@ return [
         'replicate' => 'Replicate',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Commands
-    |--------------------------------------------------------------------------
-    */
     'command' => [
         'discover' => [
             'description' => 'Discover Filament resources, pages, and widgets',
@@ -208,11 +143,6 @@ return [
         ],
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Impersonation
-    |--------------------------------------------------------------------------
-    */
     'impersonate' => [
         'action' => 'Impersonate',
         'modal_heading' => 'Impersonate User',

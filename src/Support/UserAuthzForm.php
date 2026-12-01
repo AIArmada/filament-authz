@@ -102,10 +102,6 @@ final class UserAuthzForm
         $table = $query->getModel()->getTable();
         $query->where("{$table}.guard_name", $guard);
 
-        // Permissions are typically global, so we do not scope by team_id
-        // unless explicitly configured/customized to do so.
-        // For standard setup, we return query as is.
-
         return $query;
     }
 

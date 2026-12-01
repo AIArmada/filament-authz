@@ -114,8 +114,6 @@ class FilamentAuthzPlugin implements Plugin
 
     public static function make(): self
     {
-        // Fresh instance per call so each panel gets independent settings.
-        // (The container binding stays scoped; see PluginTest.)
         return new self;
     }
 
@@ -860,11 +858,6 @@ class FilamentAuthzPlugin implements Plugin
             config()->set('filament-authz.navigation.cluster', $this->evaluate($this->cluster));
         }
 
-        // Entity exclusions, tabs, and role-editor layout are read per-panel
-        // (PanelExclusions, PermissionTabFactory) and are intentionally NOT
-        // written to global config: writing them here would let the
-        // last-registered panel stomp every other panel's settings.
-
         if ($this->roleScopeOptions !== null) {
             config()->set('filament-authz.role_resource.scope_options', $this->roleScopeOptions);
         }
@@ -877,9 +870,6 @@ class FilamentAuthzPlugin implements Plugin
             config()->set('authz.permissions.separator', $this->evaluate($this->permissionSeparator));
         }
 
-        // Multi-tenancy (scoped_to_tenant/central_app/scopes.enforce stay
-        // global: the tenant guard lives in authz core and reads global
-        // config, so per-panel scoping cannot be honored coherently).
         $scopedOverride = $this->scopedToTenant !== null ? (bool) $this->evaluate($this->scopedToTenant) : null;
         $centralOverride = $this->centralApp !== null ? (bool) $this->evaluate($this->centralApp) : null;
 

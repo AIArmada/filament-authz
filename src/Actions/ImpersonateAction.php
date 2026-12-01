@@ -100,13 +100,10 @@ class ImpersonateAction extends Action
             return false;
         }
 
-        // Actor authorization is memoized per request; run it before the
-        // per-target scope query so unauthorized actors skip that query.
         if (! $this->isActorAuthorizedToImpersonate($currentUser)) {
             return false;
         }
 
-        // Scope check is orthogonal to actor authorization — always run it.
         return $manager->canAccessTarget($targetUser);
     }
 
@@ -156,7 +153,6 @@ class ImpersonateAction extends Action
             return false;
         }
 
-        // Re-validate actor authorization in the execution path (defense-in-depth).
         if (! $this->isActorAuthorizedToImpersonate($currentUser)) {
             return false;
         }
