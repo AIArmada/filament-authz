@@ -57,16 +57,18 @@ class SyncAuthzTenant
 
     private function clearUserAuthorizationRelations(): void
     {
-        if (! auth()->hasUser()) {
-            return;
+        $guards = [auth()->guard(), Filament::auth()];
+
+        foreach ($guards as $guard) {
+            if (! $guard->hasUser()) {
+                continue;
+            }
+
+            $user = $guard->user();
+
+            if ($user instanceof Model) {
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
         }
-
-        $user = auth()->user();
-
-        if (! $user instanceof Model) {
-            return;
-        }
-
-        $user->unsetRelation('roles')->unsetRelation('permissions');
     }
 }
