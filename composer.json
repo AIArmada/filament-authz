@@ -7,9 +7,9 @@
     "php": "^8.5",
     "aiarmada/authz": "self.version",
     "aiarmada/commerce-support": "self.version",
-    "filament/filament": "^5.11.1",
+    "filament/filament": "^5.12.5",
     "spatie/laravel-package-tools": "^1.93.3",
-    "spatie/laravel-permission": "^8.3.2"
+    "spatie/laravel-permission": "^8.5.2"
   },
   "autoload": {
     "psr-4": {
@@ -33,7 +33,7 @@
     "aiarmada/filament-affiliates": "Optional integration"
   },
   "require-dev": {
-    "nikic/php-parser": "^5"
+    "nikic/php-parser": "^5.10.0"
   },
   "scripts": {
     "arch:boundaries": "@php tools/package-check.php",
