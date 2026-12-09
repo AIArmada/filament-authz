@@ -1,47 +1,35 @@
 {
-  "name": "aiarmada/filament-authz",
-  "description": "Filament v5 permissions suite powered by Spatie laravel-permission with multi-guard, panel-aware gating, and admin UX.",
-  "type": "library",
-  "license": "MIT",
-  "require": {
-    "php": "^8.6",
-    "aiarmada/authz": "self.version",
-    "aiarmada/commerce-support": "self.version",
-    "filament/filament": "^5.12.5",
-    "spatie/laravel-package-tools": "^1.93.3",
-    "spatie/laravel-permission": "^8.5.2"
-  },
-  "autoload": {
-    "psr-4": {
-      "AIArmada\\FilamentAuthz\\": "src/"
+    "name": "aiarmada/filament-authz",
+    "description": "Filament v5 permissions suite powered by Spatie laravel-permission with multi-guard, panel-aware gating, and admin UX.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.6",
+        "aiarmada/authz": "self.version",
+        "aiarmada/commerce-support": "self.version",
+        "filament/filament": "^5.12.5",
+        "spatie/laravel-package-tools": "^1.93.3",
+        "spatie/laravel-permission": "^8.5.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "AIArmada\\FilamentAuthz\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "AIArmada\\FilamentAuthz\\FilamentAuthzServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "suggest": {
+        "aiarmada/affiliates": "Optional integration",
+        "aiarmada/filament-affiliates": "Optional integration"
     }
-  },
-  "extra": {
-    "laravel": {
-      "providers": [
-        "AIArmada\\FilamentAuthz\\FilamentAuthzServiceProvider"
-      ]
-    }
-  },
-  "config": {
-    "sort-packages": true
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true,
-  "suggest": {
-    "aiarmada/affiliates": "Optional integration",
-    "aiarmada/filament-affiliates": "Optional integration"
-  },
-  "require-dev": {
-    "nikic/php-parser": "^5.10.0"
-  },
-  "scripts": {
-    "arch:boundaries": "@php tools/package-check.php",
-    "arch:boundaries:diff": "@php tools/package-check.php --diff-base=main",
-    "arch:writes": "@php ../../vendor/bin/phpstan analyse -c tools/package-phpstan.neon --autoload-file=tools/Architecture/PackageOwnedWriteRule.php --no-progress",
-    "arch:check": [
-      "@arch:boundaries",
-      "@arch:writes"
-    ]
-  }
 }

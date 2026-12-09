@@ -40,8 +40,8 @@ Use `SyncAuthzTenant` in `tenantMiddleware` to keep the Spatie team context alig
 From the commerce monorepo root:
 
 ```sh
-php packages/filament-authz/tools/package-check.php --root=packages/filament-authz
-./vendor/bin/phpstan analyse -c packages/filament-authz/tools/package-phpstan.neon --autoload-file=packages/filament-authz/tools/Architecture/PackageOwnedWriteRule.php --no-progress
+vendor/bin/dune architecture
+composer test:phpstan
 ./vendor/bin/pint --test packages/filament-authz
 ./vendor/bin/pest tests/src/FilamentAuthz
 ```
