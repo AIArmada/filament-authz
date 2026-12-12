@@ -94,7 +94,7 @@ class SeederCommand extends Command
 
     protected function generatePermissions(): void
     {
-        $panelId = $this->option('panel');
+        $panelId = $this->input->getOption('panel');
 
         if ($panelId === null) {
             $panels = collect(Filament::getPanels())->keys()->all();
@@ -128,7 +128,7 @@ class SeederCommand extends Command
             Filament::setCurrentPanel($panel);
 
             $guards = $this->validGuards();
-            $permissions = array_values(FilamentAuthz::getAllPermissions($panel));
+            $permissions = FilamentAuthz::getAllPermissions($panel);
             $api = app(RoleAdministrationApi::class);
 
             foreach ($guards as $guard) {

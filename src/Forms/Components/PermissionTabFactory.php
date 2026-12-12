@@ -622,7 +622,7 @@ final class PermissionTabFactory
             return Str::headline($package) ?: Str::headline($vendor);
         }
 
-        return Str::headline($parts[0] ?? 'Other');
+        return Str::headline($parts[0]);
     }
 
     protected static function getPlugin(): ?FilamentAuthzPlugin

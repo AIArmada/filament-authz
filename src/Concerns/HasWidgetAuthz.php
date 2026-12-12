@@ -36,7 +36,7 @@ trait HasWidgetAuthz
 {
     public static function canView(): bool
     {
-        $user = Filament::auth()?->user();
+        $user = Filament::auth()->user();
 
         if ($user === null) {
             return false;
@@ -54,7 +54,12 @@ trait HasWidgetAuthz
             return parent::canView();
         }
 
-        return method_exists($user, 'can') && $user->can($permission);
+        return self::userCan($user, $permission);
+    }
+
+    private static function userCan(mixed $user, string $permission): bool
+    {
+        return is_object($user) && method_exists($user, 'can') && $user->can($permission);
     }
 
     /**

@@ -23,13 +23,17 @@ final class PanelExclusions
      */
     public static function resolve(?Panel $panel, string $type): array
     {
-        $override = match ($type) {
-            'resources' => FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedResourcesOverride(),
-            'pages' => FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedPagesOverride(),
-            'widgets' => FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedWidgetsOverride(),
-            'panels' => FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedPanelsOverride(),
-            default => null,
-        };
+        $override = null;
+
+        if ($type === 'resources') {
+            $override = FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedResourcesOverride();
+        } elseif ($type === 'pages') {
+            $override = FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedPagesOverride();
+        } elseif ($type === 'widgets') {
+            $override = FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedWidgetsOverride();
+        } elseif ($type === 'panels') {
+            $override = FilamentAuthzPlugin::resolveForPanel($panel)?->getExcludedPanelsOverride();
+        }
 
         if ($override !== null) {
             return $override;

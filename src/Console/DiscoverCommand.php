@@ -26,7 +26,7 @@ class DiscoverCommand extends Command
 
     public function handle(EntityDiscoveryService $discovery): int
     {
-        $panelId = $this->option('panel');
+        $panelId = $this->input->getOption('panel');
 
         if ($panelId === null) {
             $panels = collect(Filament::getPanels())->keys()->all();
@@ -116,7 +116,7 @@ class DiscoverCommand extends Command
         }
 
         $api = app(RoleAdministrationApi::class);
-        $permissionNames = array_values($permissions);
+        $permissionNames = $permissions;
         $created = 0;
 
         foreach ($guards as $guard) {

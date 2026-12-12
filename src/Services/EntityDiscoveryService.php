@@ -187,7 +187,7 @@ class EntityDiscoveryService
     {
         $subject = config('filament-authz.resources.subject', 'model');
 
-        if ($subject === 'model' && method_exists($resource, 'getModel')) {
+        if ($subject === 'model') {
             return class_basename($resource::getModel());
         }
 
@@ -201,14 +201,7 @@ class EntityDiscoveryService
      */
     protected function getResourceLabel(string $resource): string
     {
-        if (method_exists($resource, 'getModelLabel')) {
-            return $resource::getModelLabel();
-        }
-
-        return str(class_basename($resource))
-            ->beforeLast('Resource')
-            ->headline()
-            ->toString();
+        return $resource::getModelLabel();
     }
 
     /**

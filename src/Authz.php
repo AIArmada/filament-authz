@@ -213,7 +213,7 @@ class Authz extends BaseAuthz
                     'permissions' => $permissions,
                     'actions' => $actionMap,
                     'label' => $label,
-                    'model' => method_exists($resource, 'getModel') ? $resource::getModel() : null,
+                    'model' => $resource::getModel(),
                 ];
             })
             ->values();

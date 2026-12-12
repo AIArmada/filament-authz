@@ -9,6 +9,7 @@ use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -115,7 +116,7 @@ class GeneratePoliciesCommand extends Command
 
     protected function getPanelId(): ?string
     {
-        $panelId = $this->option('panel');
+        $panelId = $this->input->getOption('panel');
 
         if ($panelId !== null) {
             return is_string($panelId) || is_int($panelId) ? (string) $panelId : null;
@@ -140,7 +141,7 @@ class GeneratePoliciesCommand extends Command
     }
 
     /**
-     * @return Collection<int, array{type: string, class: class-string, permissions: array<string, string>, label: string}>
+     * @return Collection<int, array{type: string, class: class-string, subject: string, permissions: array<string, string>, actions: array<string, string>, label: string, model: class-string<Model>|null}>
      */
     protected function getTargetResources(Panel $panel): Collection
     {
