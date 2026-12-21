@@ -53,10 +53,6 @@ $panel->plugins([
         ->userRoleScopeMode('all')            // all, global_only, scoped_only
         ->roleScopeOptionsUsing(null)         // Limit selectable Authz scopes
 
-        // Permission format
-        ->permissionCase('snake')             // snake_case keys
-        ->permissionSeparator(':')            // Use : separator
-
         // Multitenancy / scopes
         ->scopeToTenant()
         ->centralApp()
@@ -95,8 +91,6 @@ $panel->plugins([
 | `localizePermissionLabels()` | `bool\|Closure` | `false` | Use lang files for permission labels |
 | `userRoleScopeMode()` | `string\|Closure\|null` | config value (`'all'`) | Limit user role editing: `all`, `global_only`, `scoped_only` |
 | `roleScopeOptionsUsing()` | `array\|Closure\|null` | `null` | Override selectable Authz scopes in RoleResource |
-| `permissionCase()` | `string\|null` | `'camel'` | Key case format |
-| `permissionSeparator()` | `string\|null` | `'.'` | Key separator |
 | `scopeToTenant()` | `bool\|Closure` | `true` | Enable tenant scoping |
 | `centralApp()` | `bool\|Closure` | `false` | Enable central app scope selector |
 
@@ -163,23 +157,18 @@ When `authz.scopes.enabled` is true, the core Authz package uses Authz scopes fo
 
 ### Permission Key Format
 
-How permission keys are constructed.
+Permission keys use one canonical format owned by
+`AIArmada\CommerceSupport\Authorization\PermissionKey` (kebab-case subject,
+`.`, camelCase action). There is no separator or case configuration.
 
-```php
-// config/authz.php
-'permissions' => [
-    'separator' => '.',      // Separator between subject and action
-    'case' => 'camel',       // snake, kebab, camel, pascal, upper_snake, lower
-],
-```
+**Examples:**
 
-**Examples by case:**
-
-| Case | Input | Output |
-|------|-------|--------|
-| `kebab` | `OrderItem.viewAny` | `order-item.view-any` |
-| `snake` | `OrderItem.viewAny` | `order_item.view_any` |
-| `camel` | `OrderItem.viewAny` | `orderItem.viewAny` |
+| Input | Output |
+|-------|--------|
+| `OrderItem` + `viewAny` | `order-item.viewAny` |
+| `User` + `viewAny` | `user.viewAny` |
+| `SavedSignalReport` + `viewAny` | `saved-signal-report.viewAny` |
+| `page` + `SettingsPage` | `page.settingsPage` |
 
 ### Resource Discovery
 
@@ -195,6 +184,9 @@ Configure how resources are discovered and what actions generate permissions.
 
 ### Page Discovery
 
+Only pages that use the `HasPageAuthz` trait are discovered. Pages that gate
+on a domain capability instead do not generate dead `page.*` permissions.
+
 ```php
 'pages' => [
     'prefix' => 'page',      // Permission prefix
@@ -205,6 +197,8 @@ Configure how resources are discovered and what actions generate permissions.
 ```
 
 ### Widget Discovery
+
+Only widgets that use the `HasWidgetAuthz` trait are discovered.
 
 ```php
 'widgets' => [
@@ -229,8 +223,12 @@ Panels registered with Filament are auto-discovered. Each panel generates a perm
 
 ### Custom Permissions
 
-Additional permissions beyond discovered entities. This key lives in `config/authz.php`
-(the Role editor tab itself is toggled by `filament-authz.role_resource.tabs.custom_permissions`).
+Additional permissions beyond discovered entities. Capabilities registered
+in `PermissionCatalog` (commerce-support) are merged with this key; host
+labels win for the same permission. The catalog permissions render in the
+custom permissions tab and are excluded from the direct permissions tab.
+(The Role editor tab itself is toggled by
+`filament-authz.role_resource.tabs.custom_permissions`.)
 
 ```php
 // config/authz.php

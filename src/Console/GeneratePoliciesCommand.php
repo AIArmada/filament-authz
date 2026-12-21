@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\FilamentAuthz\Console;
 
 use AIArmada\Authz\EntryPoints\Console\Concerns\Prohibitable;
+use AIArmada\CommerceSupport\Authorization\PermissionKey;
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use Filament\Facades\Filament;
 use Filament\Panel;
@@ -168,15 +169,28 @@ class GeneratePoliciesCommand extends Command
     {
         $modelBasename = class_basename($modelClass);
         $userModel = $this->getUserModel();
-        $userBasename = class_basename($userModel);
 
         $stub = $this->getPolicyStub();
 
         $methods = $this->generatePolicyMethods($modelClass, $permissions);
 
+        $imports = array_values(array_unique([
+            $userModel,
+            $modelClass,
+            'AIArmada\\CommerceSupport\\Exceptions\\NoCurrentOwnerException',
+            'AIArmada\\CommerceSupport\\Policies\\AuthorizesModelPermissions',
+            'AIArmada\\CommerceSupport\\Support\\OwnerWriteGuard',
+            'Illuminate\\Auth\\Access\\AuthorizationException',
+            'Illuminate\\Auth\\Access\\HandlesAuthorization',
+            'Illuminate\\Database\\Eloquent\\Model',
+            'InvalidArgumentException',
+        ]));
+        sort($imports, SORT_STRING);
+        $uses = implode("\n", array_map(static fn (string $class): string => "use {$class};", $imports));
+
         $content = str_replace(
-            ['{{ namespace }}', '{{ class }}', '{{ userModel }}', '{{ userClass }}', '{{ model }}', '{{ modelVariable }}', '{{ methods }}'],
-            [mb_rtrim(app()->getNamespace(), '\\') . '\\Policies', $modelBasename . 'Policy', $userModel, $userBasename, $modelClass, Str::camel($modelBasename), $methods],
+            ['{{ namespace }}', '{{ uses }}', '{{ class }}', '{{ methods }}'],
+            [mb_rtrim(app()->getNamespace(), '\\') . '\\Policies', $uses, $modelBasename . 'Policy', $methods],
             $stub
         );
 
@@ -196,37 +210,29 @@ class GeneratePoliciesCommand extends Command
         $methods = [];
 
         foreach ($permissions as $permission => $label) {
-            $action = Str::afterLast($permission, config('authz.permissions.separator', '.'));
-            $methodName = Str::camel($action);
+            $action = Str::after($permission, PermissionKey::SEPARATOR);
+            $methodName = Str::camel(Str::afterLast($permission, PermissionKey::SEPARATOR));
 
             $needsModel = in_array($methodName, ['view', 'update', 'delete', 'restore', 'forceDelete', 'replicate'], true);
 
-            // Permission names are discovery-derived but can contain quotes;
-            // var_export() keeps the generated string literal valid PHP.
-            $permissionLiteral = var_export($permission, true);
+            $actionLiteral = var_export($action, true);
 
             if ($needsModel) {
                 $methods[] = <<<PHP
-    /**
-     * Determine whether the user can {$action} the model.
-     */
     public function {$methodName}({$userModel} \$user, {$modelBasename} \${$modelVariable}): bool
     {
         if (! \$this->isRecordInCurrentOwnerScope(\${$modelVariable})) {
             return false;
         }
 
-        return \$user->can({$permissionLiteral});
+        return \$this->hasModelPermission(\$user, {$modelBasename}::class, {$actionLiteral});
     }
 PHP;
             } else {
                 $methods[] = <<<PHP
-    /**
-     * Determine whether the user can {$action}.
-     */
     public function {$methodName}({$userModel} \$user): bool
     {
-        return \$user->can({$permissionLiteral});
+        return \$this->hasModelPermission(\$user, {$modelBasename}::class, {$actionLiteral});
     }
 PHP;
             }
@@ -244,17 +250,11 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use {{ userModel }};
-use {{ model }};
-use AIArmada\CommerceSupport\Exceptions\NoCurrentOwnerException;
-use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Database\Eloquent\Model;
-use InvalidArgumentException;
+{{ uses }}
 
 class {{ class }}
 {
+    use AuthorizesModelPermissions;
     use HandlesAuthorization;
 
     private function isRecordInCurrentOwnerScope(Model $model): bool
@@ -269,7 +269,7 @@ class {{ class }}
 
         try {
             OwnerWriteGuard::findOrFailForOwner($model::class, $model->getKey());
-        } catch (AuthorizationException|InvalidArgumentException|NoCurrentOwnerException) {
+        } catch (AuthorizationException | InvalidArgumentException | NoCurrentOwnerException) {
             return false;
         }
 

@@ -8,7 +8,8 @@ use AIArmada\Authz\Features\Authorization\Api\RoleAdministrationApi;
 use AIArmada\Authz\Features\Authorization\Concerns\ScopesAuthzTenancy;
 use AIArmada\Authz\Features\Authorization\Models\AuthzScope;
 use AIArmada\Authz\Features\Authorization\Models\Permission;
-use AIArmada\Authz\Support\UserRoleChecker;
+use AIArmada\CommerceSupport\Authorization\FilamentGate;
+use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use AIArmada\FilamentAuthz\Resources\PermissionResource\Pages;
 use AIArmada\FilamentAuthz\Support\DeleteAuthzDefinitions;
 use Filament\Actions;
@@ -23,13 +24,11 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rules\Unique;
@@ -57,22 +56,22 @@ class PermissionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return static::checkAbility('permission.viewAny');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'viewAny'));
     }
 
     public static function canCreate(): bool
     {
-        return static::checkAbility('permission.create');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'create'));
     }
 
     public static function canEdit(Model $record): bool
     {
-        return static::checkAbility('permission.update');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'update'));
     }
 
     public static function canDelete(Model $record): bool
     {
-        return static::checkAbility('permission.delete');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'delete'));
     }
 
     /** @param array<string, mixed> $data */
@@ -102,19 +101,7 @@ class PermissionResource extends Resource
 
     protected static function checkAbility(string $ability): bool
     {
-        $user = Auth::user();
-
-        if (! $user instanceof Authorizable) {
-            return false;
-        }
-
-        $superAdminRole = (string) config('authz.super_admin_role', '');
-
-        if ($superAdminRole !== '' && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
-        return $user->can($ability);
+        return FilamentGate::allows($ability);
     }
 
     public static function getNavigationGroup(): ?string

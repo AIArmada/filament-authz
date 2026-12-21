@@ -8,6 +8,8 @@ use AIArmada\Authz\Features\Authorization\Api\RoleAdministrationApi;
 use AIArmada\Authz\Features\Authorization\Concerns\ScopesAuthzTenancy;
 use AIArmada\Authz\Features\Authorization\Models\Role;
 use AIArmada\Authz\Support\UserRoleChecker;
+use AIArmada\CommerceSupport\Authorization\FilamentGate;
+use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use AIArmada\FilamentAuthz\FilamentAuthzPlugin;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Concerns\HasAuthzFormComponents;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Pages;
@@ -20,7 +22,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -70,24 +71,24 @@ class RoleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return static::checkAbility('role.viewAny');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'viewAny'));
     }
 
     public static function canCreate(): bool
     {
-        return static::checkAbility('role.create');
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'create'));
     }
 
     public static function canEdit(Model $record): bool
     {
-        return static::checkAbility('role.update')
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'update'))
             && static::mayManageRoleName((string) $record->getAttribute('name'))
             && static::isRecordInScope($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return static::checkAbility('role.delete')
+        return static::checkAbility(FilamentAuthz::getResourcePermission(static::class, 'delete'))
             && static::mayManageRoleName((string) $record->getAttribute('name'))
             && static::isRecordInScope($record);
     }
@@ -242,19 +243,7 @@ class RoleResource extends Resource
 
     protected static function checkAbility(string $ability): bool
     {
-        $user = Auth::user();
-
-        if (! $user instanceof Authorizable) {
-            return false;
-        }
-
-        $superAdminRole = (string) config('authz.super_admin_role', '');
-
-        if ($superAdminRole !== '' && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
-        return $user->can($ability);
+        return FilamentGate::allows($ability);
     }
 
     public static function form(Schema $form): Schema

@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace AIArmada\FilamentAuthz\Services;
 
-use AIArmada\Authz\Services\PermissionKeyBuilder;
+use AIArmada\CommerceSupport\Authorization\PermissionCatalog;
+use AIArmada\CommerceSupport\Authorization\PermissionKey;
+use AIArmada\FilamentAuthz\Concerns\HasPageAuthz;
+use AIArmada\FilamentAuthz\Concerns\HasWidgetAuthz;
 use AIArmada\FilamentAuthz\Support\PanelExclusions;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Resources\Resource;
 use Filament\Widgets\Widget;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/**
- * Discovers Filament entities (Resources, Pages, Widgets) and generates permission names.
- */
 class EntityDiscoveryService
 {
     public function __construct(
-        protected PermissionKeyBuilder $keyBuilder
+        protected PermissionCatalog $permissionCatalog
     ) {}
 
     /**
@@ -46,6 +47,23 @@ class EntityDiscoveryService
      */
     public function discoverResources(?Panel $panel = null): Collection
     {
+        return $this->discoverResourceEntities($panel)
+            ->flatMap(static fn (array $resource): array => collect($resource['permissions'])
+                ->map(static fn (string $actionLabel, string $permission): array => [
+                    'type' => 'resource',
+                    'class' => $resource['class'],
+                    'permission' => $permission,
+                    'label' => $resource['label'] . ' - ' . $actionLabel,
+                ])
+                ->values()
+                ->all());
+    }
+
+    /**
+     * @return Collection<int, array{type: string, class: class-string<resource>, subject: string, permissions: array<string, string>, actions: array<string, string>, label: string, model: class-string<Model>}>
+     */
+    public function discoverResourceEntities(?Panel $panel = null): Collection
+    {
         $panel ??= Filament::getCurrentPanel();
 
         if ($panel === null) {
@@ -56,19 +74,31 @@ class EntityDiscoveryService
 
         return collect($panel->getResources())
             ->filter(fn (string $resource): bool => ! in_array($resource, $excludedResources, true))
-            ->flatMap(function (string $resource): array {
+            ->map(function (string $resource): array {
                 /** @var class-string<resource> $resource */
+                $modelClass = $resource::getModel();
                 $subject = $this->getResourceSubject($resource);
                 $label = $this->getResourceLabel($resource);
+                $actions = $this->getResourceActions($resource, $modelClass);
 
-                return collect($this->getResourceActions($resource))
-                    ->map(fn (string $action): array => [
-                        'type' => 'resource',
-                        'class' => $resource,
-                        'permission' => $this->keyBuilder->build($subject, $action),
-                        'label' => $label . ' - ' . $this->getActionLabel($action),
-                    ])
-                    ->all();
+                $permissions = [];
+                $actionMap = [];
+
+                foreach ($actions as $action) {
+                    $key = PermissionKey::for($subject, $action);
+                    $permissions[$key] = $this->getActionLabel($action);
+                    $actionMap[$action] = $key;
+                }
+
+                return [
+                    'type' => 'resource',
+                    'class' => $resource,
+                    'subject' => $subject,
+                    'permissions' => $permissions,
+                    'actions' => $actionMap,
+                    'label' => $label,
+                    'model' => $modelClass,
+                ];
             })
             ->values();
     }
@@ -85,19 +115,20 @@ class EntityDiscoveryService
         }
 
         $excludedPages = PanelExclusions::resolve($panel, 'pages');
-        $prefix = config('filament-authz.pages.prefix', 'page');
+        $prefix = (string) config('filament-authz.pages.prefix', 'page');
 
         return collect($panel->getPages())
-            ->filter(fn (string $page): bool => ! in_array($page, $excludedPages, true))
+            ->filter(fn (string $page): bool => ! in_array($page, $excludedPages, true)
+                && in_array(HasPageAuthz::class, class_uses_recursive($page), true))
             ->map(function (string $page) use ($prefix): array {
                 /** @var class-string<Page> $page */
-                $subject = str(class_basename($page))->toString();
+                $subject = class_basename($page);
 
                 return [
                     'type' => 'page',
                     'class' => $page,
-                    'permission' => $this->keyBuilder->build($prefix, $subject),
-                    'label' => str(class_basename($page))->headline()->toString(),
+                    'permission' => PermissionKey::for($prefix, $subject),
+                    'label' => Str::headline(str(class_basename($page))->toString()),
                 ];
             })
             ->values();
@@ -115,29 +146,70 @@ class EntityDiscoveryService
         }
 
         $excludedWidgets = PanelExclusions::resolve($panel, 'widgets');
-        $prefix = config('filament-authz.widgets.prefix', 'widget');
+        $prefix = (string) config('filament-authz.widgets.prefix', 'widget');
 
         return collect($panel->getWidgets())
             ->map(static fn ($widget): string => is_string($widget) ? $widget : $widget->widget)
             ->unique()
-            ->filter(fn (string $widget): bool => ! in_array($widget, $excludedWidgets, true))
+            ->filter(fn (string $widget): bool => ! in_array($widget, $excludedWidgets, true)
+                && in_array(HasWidgetAuthz::class, class_uses_recursive($widget), true))
             ->map(function (string $widget) use ($prefix): array {
                 /** @var class-string<Widget> $widget */
-                $subject = str(class_basename($widget))->toString();
+                $subject = class_basename($widget);
 
                 return [
                     'type' => 'widget',
                     'class' => $widget,
-                    'permission' => $this->keyBuilder->build($prefix, $subject),
-                    'label' => str(class_basename($widget))->headline()->toString(),
+                    'permission' => PermissionKey::for($prefix, $subject),
+                    'label' => Str::headline(str(class_basename($widget))->toString()),
                 ];
             })
             ->values();
     }
 
     /**
-     * Get all discovered permission names.
-     *
+     * @return Collection<int, array{type: string, class: class-string<Panel>, id: string, permission: string, label: string}>
+     */
+    public function discoverPanels(): Collection
+    {
+        $excluded = PanelExclusions::resolve(null, 'panels');
+        $prefix = (string) config('filament-authz.panels.prefix', 'panel');
+
+        return collect(Filament::getPanels())
+            ->filter(fn (Panel $p): bool => ! in_array($p->getId(), $excluded, true))
+            ->map(static fn (Panel $p): array => [
+                'type' => 'panel',
+                'class' => $p::class,
+                'id' => $p->getId(),
+                'permission' => PermissionKey::for($prefix, $p->getId()),
+                'label' => Str::headline($p->getId()),
+            ])
+            ->values();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function discoverCapabilities(): array
+    {
+        $capabilities = [];
+
+        foreach ($this->permissionCatalog->capabilities() as $permission => $capability) {
+            $capabilities[$permission] = $capability['label'];
+        }
+
+        foreach ((array) config('authz.custom_permissions', []) as $key => $label) {
+            if (is_int($key)) {
+                $capabilities[(string) $label] = str((string) $label)->headline()->toString();
+            } else {
+                $capabilities[$key] = (string) $label;
+            }
+        }
+
+        return $capabilities;
+    }
+
+    /**
      * @return list<string>
      */
     public function getPermissions(?Panel $panel = null): array
@@ -149,9 +221,10 @@ class EntityDiscoveryService
     }
 
     /**
+     * @param  class-string<Model>  $modelClass
      * @return list<string>
      */
-    protected function getResourceActions(string $resource): array
+    protected function getResourceActions(string $resource, string $modelClass): array
     {
         $actions = (array) config('filament-authz.resources.actions', [
             'viewAny',
@@ -166,7 +239,17 @@ class EntityDiscoveryService
         $extras = (array) config('filament-authz.resources.extra_actions', []);
         $extraActions = (array) ($extras[$resource] ?? []);
 
-        return array_values(array_unique(array_merge($actions, $extraActions)));
+        $catalogActions = $this->permissionCatalog->modelActions($modelClass);
+
+        $merged = array_values(array_filter(
+            [...$actions, ...$extraActions, ...$catalogActions],
+            static fn (mixed $action): bool => is_string($action) && mb_trim($action) !== '',
+        ));
+
+        return array_values(array_unique(array_map(
+            static fn (string $action): string => PermissionKey::normalizeAction($action),
+            $merged,
+        )));
     }
 
     protected function getActionLabel(string $action): string
@@ -177,13 +260,13 @@ class EntityDiscoveryService
             return (string) $labels[$action];
         }
 
-        return str($action)->headline()->toString();
+        return Str::headline($action);
     }
 
     /**
      * @param  class-string<resource>  $resource
      */
-    protected function getResourceSubject(string $resource): string
+    public function getResourceSubject(string $resource): string
     {
         $subject = config('filament-authz.resources.subject', 'model');
 
@@ -199,31 +282,16 @@ class EntityDiscoveryService
     /**
      * @param  class-string<resource>  $resource
      */
-    protected function getResourceLabel(string $resource): string
+    public function getResourcePermission(string $resource, string $action): string
     {
-        return $resource::getModelLabel();
+        return PermissionKey::for($this->getResourceSubject($resource), $action);
     }
 
     /**
-     * @return Collection<int, array{type: string, class: class-string<Panel>, permission: string, label: string}>
+     * @param  class-string<resource>  $resource
      */
-    public function discoverPanels(): Collection
+    protected function getResourceLabel(string $resource): string
     {
-        $excluded = PanelExclusions::resolve(null, 'panels');
-        $prefix = (string) config('filament-authz.panels.prefix', 'panel');
-
-        return collect(Filament::getPanels())
-            ->filter(fn (Panel $p): bool => ! in_array($p->getId(), $excluded, true))
-            ->map(function (Panel $p) use ($prefix): array {
-                $permission = $this->keyBuilder->build($prefix, $p->getId());
-
-                return [
-                    'type' => 'panel',
-                    'class' => $p::class,
-                    'permission' => $permission,
-                    'label' => Str::headline($p->getId()),
-                ];
-            })
-            ->values();
+        return $resource::getModelLabel();
     }
 }

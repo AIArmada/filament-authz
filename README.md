@@ -116,10 +116,6 @@ return [
         'auto_create' => true,
         'enforce' => true,
     ],
-    'permissions' => [
-        'separator' => '.',
-        'case' => 'camel',
-    ],
     'custom_permissions' => [],
 ];
 ```

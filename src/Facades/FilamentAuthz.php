@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Facade;
  * @method static string|null getPagePermission(string $pageClass, ?\Filament\Panel $panel = null)
  * @method static string|null getWidgetPermission(string $widgetClass, ?\Filament\Panel $panel = null)
  * @method static array<string, string> getResourcePermissions(string $resourceClass, ?\Filament\Panel $panel = null)
+ * @method static string getResourceSubject(string $resourceClass)
+ * @method static string getResourcePermission(string $resourceClass, string $action)
  * @method static array<string, string> getCustomPermissions()
  * @method static string buildPermissionKey(string $subject, string $action)
  */

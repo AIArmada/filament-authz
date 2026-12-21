@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\FilamentAuthz\Concerns;
 
-use AIArmada\Authz\Support\UserRoleChecker;
+use AIArmada\CommerceSupport\Authorization\FilamentGate;
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use Filament\Facades\Filament;
 
@@ -28,7 +28,7 @@ use Filament\Facades\Filament;
  * }
  * ```
  *
- * The page will require the permission: `page.settingsPage` (case format is configurable)
+ * The page will require the permission: `page.settingsPage` (canonical `kebab(subject) + separator + camel(action)`)
  */
 trait HasPageAuthz
 {
@@ -40,29 +40,18 @@ trait HasPageAuthz
             return false;
         }
 
-        $superAdminRole = config('authz.super_admin_role');
-
-        if ($superAdminRole && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
         $permission = static::getAuthzPermission();
 
         if ($permission === null) {
             return parent::canAccess();
         }
 
-        return self::userCan($user, $permission);
+        return FilamentGate::allowsFor($user, $permission);
     }
 
     public static function shouldRegisterNavigation(): bool
     {
         return static::canAccess() && parent::shouldRegisterNavigation();
-    }
-
-    private static function userCan(mixed $user, string $permission): bool
-    {
-        return is_object($user) && method_exists($user, 'can') && $user->can($permission);
     }
 
     /**

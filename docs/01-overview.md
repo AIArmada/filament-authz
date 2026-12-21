@@ -54,7 +54,7 @@ Use this package when you need authorization management inside Filament panels, 
 
 ## Features
 
-- **Automatic Discovery** — Automatically discovers Resources, Pages, and Widgets to generate permissions
+- **Automatic Discovery** — Discovers Resources (with catalog model actions), opt-in Pages (`HasPageAuthz`), and opt-in Widgets (`HasWidgetAuthz`) to generate permissions through the single `EntityDiscoveryService`
 - **Multi-Panel Support** — Configure different authorization settings for each Filament panel
 - **Authz Scopes** — Optional model-backed scopes for institutions, speakers, and more
 - **Tenant Scoping** — Seamless support for multi-tenant applications with scoped roles and permissions
@@ -83,20 +83,15 @@ Unlike packages that rely on generated permission files, Filament Authz **dynami
 
 ### Permission Keys
 
-Permission keys are constructed using a configurable format:
+Permission keys use one canonical format owned by
+`AIArmada\CommerceSupport\Authorization\PermissionKey` (kebab-case subject,
+`.`, camelCase action). There is no separator or case configuration:
 
-| Setting | Default | Example |
-|---------|---------|---------|
-| Case | `camel` | `user`, `orderItem` |
-| Separator | `.` | `user.create`, `order.view` |
-
-Configure in `config/authz.php`:
-```php
-'permissions' => [
-    'separator' => '.',
-    'case' => 'camel', // snake, kebab, camel, pascal, upper_snake, lower
-],
-```
+| Input | Output |
+|-------|--------|
+| `OrderItem` + `viewAny` | `order-item.viewAny` |
+| `User` + `viewAny` | `user.viewAny` |
+| `SettingsPage` (`page`) | `page.settingsPage` |
 
 ### Authz Scopes
 
@@ -187,7 +182,7 @@ class SettingsPage extends Page
 |---------|---------|
 | `Authz` | Main service for entity discovery, permission building, and caching |
 | `EntityDiscoveryService` | Discovers Filament Resources, Pages, and Widgets |
-| `PermissionKeyBuilder` | Builds permission keys with configurable case and separator (lives in `authz` core) |
+| `PermissionKeyBuilder` | Builds canonical permission keys by delegating to `PermissionKey` in `commerce-support` |
 | `WildcardPermissionResolver` | Resolves wildcard patterns like `orders.*` (lives in `authz` core) |
 | `ImpersonateManager` | Manages user impersonation session state (core in `authz`; `ImpersonateAction` / `LeaveImpersonationAction` UI here) |
 

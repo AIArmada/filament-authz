@@ -194,9 +194,9 @@ Use the `Authz` facade to build and check permissions:
 ```php
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 
-// Build a permission key using configured format
+// Build a permission key using the canonical format (kebab subject + '.' + camel action)
 $key = FilamentAuthz::buildPermissionKey('OrderItem', 'viewAny');
-// Returns: 'orderItem.viewAny' (with camel case + dot separator)
+// Returns: 'order-item.viewAny'
 
 // Get all permissions for a resource
 $permissions = FilamentAuthz::getResourcePermissions(OrderResource::class);
@@ -211,19 +211,17 @@ if (auth()->user()->can($key)) {
 }
 ```
 
-### Custom Permission Key Builder
+### Canonical Permission Keys
 
-Override the default key builder for special cases:
+There is no custom key builder, separator, or case configuration. Use
+`AIArmada\CommerceSupport\Authorization\PermissionKey` directly so checks
+and discovery always agree:
 
 ```php
-use AIArmada\Authz\Facades\Authz;
+use AIArmada\CommerceSupport\Authorization\PermissionKey;
 
-// The key builder is owned by authz core, not the adapter.
-Authz::buildPermissionKeyUsing(function (string $subject, string $action): string {
-    return strtolower($subject) . ':' . strtolower($action);
-});
-
-// Now: Authz::buildPermissionKey('Order', 'Delete') returns 'order:delete'
+$key = PermissionKey::for('Order', 'viewAny'); // 'order.viewAny'
+$modelKey = PermissionKey::forModel(Order::class, 'viewAny'); // 'order.viewAny'
 ```
 
 ## Wildcard Permissions

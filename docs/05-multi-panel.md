@@ -46,7 +46,7 @@ Global (last explicit fluent call wins because the readers are global by design)
 
 - Tenant scoping (`scopeToTenant()`, `centralApp()` and `authz.scopes.enforce`) — the tenant guard lives in authz core and reads global config
 - Navigation (`navigationGroup()`, badges, icons, sort) — resources must read navigation from config so runtime navigation overrides keep working
-- Permission key format (`permissionCase()`, `permissionSeparator()`) — the key builder is shared and permission names are global
+- Permission keys — canonical `PermissionKey` format with no per-panel separator or case overrides; permission names are global
 
 ## Discovery Scope
 When a user visits a panel, the `EntityDiscoveryService` only identifies resources, pages, and widgets registered to that specific panel. This ensures that permissions are clean and relevant to the context.

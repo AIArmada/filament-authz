@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\FilamentAuthz\Concerns;
 
-use AIArmada\Authz\Support\UserRoleChecker;
+use AIArmada\CommerceSupport\Authorization\FilamentGate;
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use Filament\Facades\Filament;
 
@@ -28,7 +28,7 @@ use Filament\Facades\Filament;
  * }
  * ```
  *
- * The widget will require the permission: `widget.statsWidget` (case format is configurable)
+ * The widget will require the permission: `widget.statsWidget` (canonical `kebab(subject) + separator + camel(action)`)
  *
  * @requires The parent class must implement `canView(): bool`
  */
@@ -42,24 +42,13 @@ trait HasWidgetAuthz
             return false;
         }
 
-        $superAdminRole = config('authz.super_admin_role');
-
-        if ($superAdminRole && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
         $permission = static::getAuthzPermission();
 
         if ($permission === null) {
             return parent::canView();
         }
 
-        return self::userCan($user, $permission);
-    }
-
-    private static function userCan(mixed $user, string $permission): bool
-    {
-        return is_object($user) && method_exists($user, 'can') && $user->can($permission);
+        return FilamentGate::allowsFor($user, $permission);
     }
 
     /**

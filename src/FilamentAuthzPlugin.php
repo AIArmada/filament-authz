@@ -104,10 +104,6 @@ class FilamentAuthzPlugin implements Plugin
 
     protected bool | Closure $localizePermissionLabels = false;
 
-    protected string | Closure | null $permissionCase = null;
-
-    protected string | Closure | null $permissionSeparator = null;
-
     protected bool | Closure | null $scopedToTenant = null;
 
     protected bool | Closure | null $centralApp = null;
@@ -416,25 +412,6 @@ class FilamentAuthzPlugin implements Plugin
     public function roleScopeOptionsUsing(array | Closure | null $options): static
     {
         $this->roleScopeOptions = $options;
-
-        return $this;
-    }
-
-    /**
-     * Set permission key case format.
-     *
-     * @param  'snake'|'kebab'|'camel'|'pascal'|'upper_snake'|'lower' | Closure  $case
-     */
-    public function permissionCase(string | Closure $case): static
-    {
-        $this->permissionCase = $case;
-
-        return $this;
-    }
-
-    public function permissionSeparator(string | Closure $separator): static
-    {
-        $this->permissionSeparator = $separator;
 
         return $this;
     }
@@ -789,16 +766,6 @@ class FilamentAuthzPlugin implements Plugin
         return (bool) $this->evaluate($this->panelsTab);
     }
 
-    public function getPermissionCase(): string
-    {
-        return $this->evaluate($this->permissionCase) ?? 'camel';
-    }
-
-    public function getPermissionSeparator(): string
-    {
-        return $this->evaluate($this->permissionSeparator) ?? '_';
-    }
-
     public function getUserRoleScopeMode(): string
     {
         $mode = $this->evaluate($this->userRoleScopeMode);
@@ -860,14 +827,6 @@ class FilamentAuthzPlugin implements Plugin
 
         if ($this->roleScopeOptions !== null) {
             config()->set('filament-authz.role_resource.scope_options', $this->roleScopeOptions);
-        }
-
-        if ($this->permissionCase !== null) {
-            config()->set('authz.permissions.case', $this->evaluate($this->permissionCase));
-        }
-
-        if ($this->permissionSeparator !== null) {
-            config()->set('authz.permissions.separator', $this->evaluate($this->permissionSeparator));
         }
 
         $scopedOverride = $this->scopedToTenant !== null ? (bool) $this->evaluate($this->scopedToTenant) : null;

@@ -6,7 +6,7 @@ namespace AIArmada\FilamentAuthz\Resources;
 
 use AIArmada\Authz\Features\Impersonation\Api\ImpersonationApi;
 use AIArmada\Authz\Features\Impersonation\Queries\ImpersonationScopeGuard;
-use AIArmada\Authz\Support\UserRoleChecker;
+use AIArmada\CommerceSupport\Authorization\FilamentGate;
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use AIArmada\FilamentAuthz\Resources\UserResource\Pages;
 use AIArmada\FilamentAuthz\Support\UserAuthzForm;
@@ -21,12 +21,10 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use LogicException;
@@ -157,40 +155,15 @@ class UserResource extends Resource
 
     protected static function hasAuthzDirectoryAccess(): bool
     {
-        $user = Auth::user();
-
-        if (! $user instanceof Authorizable) {
-            return false;
-        }
-
-        $superAdminRole = (string) config('authz.super_admin_role', '');
-
-        if ($superAdminRole !== '' && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
-        return $user->can('role.viewAny')
-            || $user->can('permission.viewAny')
-            || $user->can('settings.manage');
+        return FilamentGate::allowsAny([
+            FilamentAuthz::getResourcePermission(RoleResource::class, 'viewAny'),
+            FilamentAuthz::getResourcePermission(PermissionResource::class, 'viewAny'),
+        ]);
     }
 
     protected static function checkAbility(string $action): bool
     {
-        $user = Auth::user();
-
-        if (! $user instanceof Authorizable) {
-            return false;
-        }
-
-        $superAdminRole = (string) config('authz.super_admin_role', '');
-
-        if ($superAdminRole !== '' && UserRoleChecker::hasGlobalRole($user, $superAdminRole)) {
-            return true;
-        }
-
-        $ability = FilamentAuthz::buildPermissionKey('User', $action);
-
-        return $user->can($ability);
+        return FilamentGate::allows(FilamentAuthz::getResourcePermission(static::class, $action));
     }
 
     public static function getNavigationGroup(): ?string
