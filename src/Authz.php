@@ -77,13 +77,19 @@ class Authz extends BaseAuthz
         return $widgets;
     }
 
-    public function getPanels(): Collection
+    public function getPanels(?Panel $panel = null): Collection
     {
-        if (! isset($this->discoveryCache['panels'])) {
-            $this->discoveryCache['panels'] = $this->discoveryService->discoverPanels();
+        $panel ??= Filament::getCurrentPanel();
+        $key = $panel?->getId() ?? 'default';
+
+        if (! isset($this->discoveryCache[$key . '_panels'])) {
+            $this->discoveryCache[$key . '_panels'] = $this->discoveryService->discoverPanels($panel);
         }
 
-        return $this->discoveryCache['panels'];
+        /** @var Collection<int, array{type: string, class: class-string<Panel>, id: string, permission: string, label: string}> $panels */
+        $panels = $this->discoveryCache[$key . '_panels'];
+
+        return $panels;
     }
 
     /** @return list<string> */
@@ -103,7 +109,7 @@ class Authz extends BaseAuthz
             $permissions[] = $widget['permission'];
         }
 
-        foreach ($this->getPanels() as $p) {
+        foreach ($this->getPanels($panel) as $p) {
             $permissions[] = $p['permission'];
         }
 

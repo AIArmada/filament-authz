@@ -34,35 +34,49 @@ final class PermissionTabFactory
             ->tabs(static::getPermissionTabs());
     }
 
+    public static function isTabEnabled(string $tab): bool
+    {
+        $plugin = static::getPlugin();
+
+        return (bool) match ($tab) {
+            'resources' => $plugin?->getResourcesTabOverride() ?? config('filament-authz.role_resource.tabs.resources', true),
+            'pages' => $plugin?->getPagesTabOverride() ?? config('filament-authz.role_resource.tabs.pages', true),
+            'widgets' => $plugin?->getWidgetsTabOverride() ?? config('filament-authz.role_resource.tabs.widgets', true),
+            'custom_permissions' => $plugin?->getCustomPermissionsTabOverride() ?? config('filament-authz.role_resource.tabs.custom_permissions', true),
+            'panels' => $plugin?->getPanelsTabOverride() ?? config('filament-authz.role_resource.tabs.panels', true),
+            'direct_permissions' => config('filament-authz.role_resource.tabs.direct_permissions', true),
+            default => false,
+        };
+    }
+
     /**
      * @return array<Tab>
      */
     public static function getPermissionTabs(): array
     {
         $tabs = [];
-        $plugin = static::getPlugin();
 
-        if ($plugin?->getResourcesTabOverride() ?? config('filament-authz.role_resource.tabs.resources', true)) {
+        if (static::isTabEnabled('resources')) {
             $tabs[] = static::getResourcesTab();
         }
 
-        if ($plugin?->getPagesTabOverride() ?? config('filament-authz.role_resource.tabs.pages', true)) {
+        if (static::isTabEnabled('pages')) {
             $tabs[] = static::getPagesTab();
         }
 
-        if ($plugin?->getWidgetsTabOverride() ?? config('filament-authz.role_resource.tabs.widgets', true)) {
+        if (static::isTabEnabled('widgets')) {
             $tabs[] = static::getWidgetsTab();
         }
 
-        if ($plugin?->getCustomPermissionsTabOverride() ?? config('filament-authz.role_resource.tabs.custom_permissions', true)) {
+        if (static::isTabEnabled('custom_permissions')) {
             $tabs[] = static::getCustomPermissionsTab();
         }
 
-        if ($plugin?->getPanelsTabOverride() ?? config('filament-authz.role_resource.tabs.panels', true)) {
+        if (static::isTabEnabled('panels')) {
             $tabs[] = static::getPanelsTab();
         }
 
-        if (config('filament-authz.role_resource.tabs.direct_permissions', true)) {
+        if (static::isTabEnabled('direct_permissions')) {
             $tabs[] = static::getDirectPermissionsTab();
         }
 
@@ -452,40 +466,73 @@ final class PermissionTabFactory
      */
     public static function getDiscoveredPermissionNames(): array
     {
-        /** @var list<string> $resourcePermissions */
-        $resourcePermissions = FilamentAuthz::getResources()
-            ->flatMap(static fn (array $resource): array => array_keys($resource['permissions'] ?? []))
-            ->map(static fn (mixed $name): string => (string) $name)
-            ->all();
+        return static::collectDiscoveredPermissionNames(false);
+    }
 
-        /** @var list<string> $pagePermissions */
-        $pagePermissions = FilamentAuthz::getPages()
-            ->pluck('permission')
-            ->map(static fn (mixed $name): string => (string) $name)
-            ->all();
+    /**
+     * @return list<string>
+     */
+    public static function getOfferedDiscoveredPermissionNames(): array
+    {
+        return static::collectDiscoveredPermissionNames(true);
+    }
 
-        /** @var list<string> $widgetPermissions */
-        $widgetPermissions = FilamentAuthz::getWidgets()
-            ->pluck('permission')
-            ->map(static fn (mixed $name): string => (string) $name)
-            ->all();
+    /**
+     * @return list<string>
+     */
+    private static function collectDiscoveredPermissionNames(bool $onlyEnabledTabs): array
+    {
+        $permissions = [];
 
-        /** @var list<string> $panelPermissions */
-        $panelPermissions = FilamentAuthz::getPanels()
-            ->pluck('permission')
-            ->map(static fn (mixed $name): string => (string) $name)
-            ->all();
+        if (! $onlyEnabledTabs || static::isTabEnabled('resources')) {
+            /** @var list<string> $resourcePermissions */
+            $resourcePermissions = FilamentAuthz::getResources()
+                ->flatMap(static fn (array $resource): array => array_keys($resource['permissions'] ?? []))
+                ->map(static fn (mixed $name): string => (string) $name)
+                ->all();
 
-        /** @var list<string> $customPermissions */
-        $customPermissions = array_map('strval', array_keys(FilamentAuthz::getCustomPermissions()));
+            $permissions = [...$permissions, ...$resourcePermissions];
+        }
 
-        return array_values(Collection::make([
-            ...$resourcePermissions,
-            ...$pagePermissions,
-            ...$widgetPermissions,
-            ...$panelPermissions,
-            ...$customPermissions,
-        ])->filter(static fn (string $name): bool => $name !== '')
+        if (! $onlyEnabledTabs || static::isTabEnabled('pages')) {
+            /** @var list<string> $pagePermissions */
+            $pagePermissions = FilamentAuthz::getPages()
+                ->pluck('permission')
+                ->map(static fn (mixed $name): string => (string) $name)
+                ->all();
+
+            $permissions = [...$permissions, ...$pagePermissions];
+        }
+
+        if (! $onlyEnabledTabs || static::isTabEnabled('widgets')) {
+            /** @var list<string> $widgetPermissions */
+            $widgetPermissions = FilamentAuthz::getWidgets()
+                ->pluck('permission')
+                ->map(static fn (mixed $name): string => (string) $name)
+                ->all();
+
+            $permissions = [...$permissions, ...$widgetPermissions];
+        }
+
+        if (! $onlyEnabledTabs || static::isTabEnabled('panels')) {
+            /** @var list<string> $panelPermissions */
+            $panelPermissions = FilamentAuthz::getPanels()
+                ->pluck('permission')
+                ->map(static fn (mixed $name): string => (string) $name)
+                ->all();
+
+            $permissions = [...$permissions, ...$panelPermissions];
+        }
+
+        if (! $onlyEnabledTabs || static::isTabEnabled('custom_permissions')) {
+            /** @var list<string> $customPermissions */
+            $customPermissions = array_map('strval', array_keys(FilamentAuthz::getCustomPermissions()));
+
+            $permissions = [...$permissions, ...$customPermissions];
+        }
+
+        return array_values(Collection::make($permissions)
+            ->filter(static fn (string $name): bool => $name !== '')
             ->unique()
             ->all());
     }

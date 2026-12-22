@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Illuminate\Support\Collection getResources(?\Filament\Panel $panel = null)
  * @method static \Illuminate\Support\Collection getPages(?\Filament\Panel $panel = null)
  * @method static \Illuminate\Support\Collection getWidgets(?\Filament\Panel $panel = null)
- * @method static \Illuminate\Support\Collection getPanels()
+ * @method static \Illuminate\Support\Collection getPanels(?\Filament\Panel $panel = null)
  * @method static list<string> getAllPermissions(?\Filament\Panel $panel = null)
  * @method static string|null getPagePermission(string $pageClass, ?\Filament\Panel $panel = null)
  * @method static string|null getWidgetPermission(string $widgetClass, ?\Filament\Panel $panel = null)

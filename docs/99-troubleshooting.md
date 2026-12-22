@@ -103,7 +103,7 @@ When using multiple panels with different configurations:
    FilamentAuthzPlugin::make()->roleResource(false)->permissionResource(false)
    ```
 
-2. **Discovery is panel-specific** — Permissions are discovered per-panel, so run discover for each:
+2. **Discovery is panel-specific** — Permissions are discovered and validated per panel. When saving a role, only permissions offered by that panel's enabled tabs are auto-persisted; excluded permissions are never auto-persisted, and unpersisted excluded or hidden-tab selections are rejected. To optionally pre-seed permissions for each panel ahead of time:
    ```bash
    php artisan authz:discover --panel=admin --create
    php artisan authz:discover --panel=customer --create

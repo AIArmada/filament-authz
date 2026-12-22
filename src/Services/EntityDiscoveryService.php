@@ -39,7 +39,7 @@ class EntityDiscoveryService
             ->merge($this->discoverResources($panel))
             ->merge($this->discoverPages($panel))
             ->merge($this->discoverWidgets($panel))
-            ->merge($this->discoverPanels());
+            ->merge($this->discoverPanels($panel));
     }
 
     /**
@@ -170,9 +170,9 @@ class EntityDiscoveryService
     /**
      * @return Collection<int, array{type: string, class: class-string<Panel>, id: string, permission: string, label: string}>
      */
-    public function discoverPanels(): Collection
+    public function discoverPanels(?Panel $panel = null): Collection
     {
-        $excluded = PanelExclusions::resolve(null, 'panels');
+        $excluded = PanelExclusions::resolve($panel, 'panels');
         $prefix = (string) config('filament-authz.panels.prefix', 'panel');
 
         return collect(Filament::getPanels())

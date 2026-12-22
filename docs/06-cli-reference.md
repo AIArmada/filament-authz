@@ -35,9 +35,14 @@ php artisan authz:discover --panel=admin --create
 php artisan authz:discover --dry-run
 ```
 
-The Role resource only assigns permissions that already exist for the role's
-guard. Persist discovered permissions with `--create` before selecting them in
-the role form; arbitrary submitted permission names are rejected.
+When saving a role through `RoleResource`, selected permissions offered by the
+active panel's enabled discovered, catalog, and custom tabs are persisted
+atomically for the role's guard if they do not exist yet. Excluded permissions
+are never auto-persisted; unpersisted excluded, hidden-tab, or arbitrary
+permission names are rejected. Existing direct permissions for the guard remain
+selectable when the direct permissions tab is enabled. `authz:discover --create`
+remains available for optional bulk pre-seeding and auditing, and `authz:sync`
+remains for syncing config/catalog roles.
 
 ## authz:policies
 

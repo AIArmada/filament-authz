@@ -11,6 +11,7 @@ use AIArmada\Authz\Support\UserRoleChecker;
 use AIArmada\CommerceSupport\Authorization\FilamentGate;
 use AIArmada\FilamentAuthz\Facades\FilamentAuthz;
 use AIArmada\FilamentAuthz\FilamentAuthzPlugin;
+use AIArmada\FilamentAuthz\Forms\Components\PermissionTabFactory;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Concerns\HasAuthzFormComponents;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Pages;
 use AIArmada\FilamentAuthz\Resources\RoleResource\Schemas\RoleForm;
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Spatie\Permission\PermissionRegistrar;
 
 class RoleResource extends Resource
@@ -139,26 +141,103 @@ class RoleResource extends Resource
             throw new AuthorizationException('Only a super admin may manage the reserved super-admin role.');
         }
 
-        $permissionNames = [];
-        foreach ($data as $key => $value) {
-            if (str_starts_with($key, 'permissions_') && is_array($value)) {
-                foreach ($value as $permission) {
-                    if (is_string($permission) && $permission !== '') {
-                        $permissionNames[] = $permission;
-                    }
-                }
-            }
+        $guard = (string) $data['guard_name'];
+
+        if (! in_array($guard, (array) config('authz.guards', ['web']), true)) {
+            throw new InvalidArgumentException('A valid role name and configured guard are required.');
         }
+
+        $permissionNames = static::extractPermissionNames($data);
+        $ensurePermissionNames = static::resolvePermissionsToEnsure($permissionNames, $guard);
 
         $saved = app(RoleAdministrationApi::class)->saveRoleDefinition(
             $record === null ? null : (string) $record->getKey(),
             (string) $data['name'],
-            (string) $data['guard_name'],
+            $guard,
             static::scopeForWrite($data, $record),
-            array_values(array_unique($permissionNames)),
+            $permissionNames,
+            $ensurePermissionNames,
         );
 
         return $record === null ? static::getEloquentQuery()->whereKey($saved->id)->firstOrFail() : $record->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    protected static function extractPermissionNames(array $data): array
+    {
+        $permissionNames = [];
+
+        foreach ($data as $key => $value) {
+            if (! str_starts_with($key, 'permissions_') || $value === null) {
+                continue;
+            }
+
+            if (! is_array($value)) {
+                throw new AuthorizationException('Invalid permission selection.');
+            }
+
+            foreach ($value as $permission) {
+                if (! is_string($permission) || mb_trim($permission) === '') {
+                    throw new AuthorizationException('Invalid permission selection.');
+                }
+
+                $permissionNames[] = $permission;
+            }
+        }
+
+        return array_values(array_unique($permissionNames));
+    }
+
+    /**
+     * @param  list<string>  $permissionNames
+     * @return list<string>
+     */
+    protected static function resolvePermissionsToEnsure(array $permissionNames, string $guard): array
+    {
+        if ($permissionNames === []) {
+            return [];
+        }
+
+        $offeredSet = array_fill_keys(PermissionTabFactory::getOfferedDiscoveredPermissionNames(), true);
+        $discoveredSet = array_fill_keys(PermissionTabFactory::getDiscoveredPermissionNames(), true);
+
+        $toEnsure = [];
+        $manualCandidates = [];
+
+        foreach ($permissionNames as $name) {
+            if (isset($offeredSet[$name])) {
+                $toEnsure[] = $name;
+
+                continue;
+            }
+
+            if (isset($discoveredSet[$name])) {
+                throw new AuthorizationException('One or more selected permissions are not available in this panel.');
+            }
+
+            $manualCandidates[] = $name;
+        }
+
+        if ($manualCandidates === []) {
+            return $toEnsure;
+        }
+
+        if (! PermissionTabFactory::isTabEnabled('direct_permissions')) {
+            throw new AuthorizationException('One or more selected permissions are not available in this panel.');
+        }
+
+        $existingSet = array_fill_keys(app(RoleAdministrationApi::class)->permissionNames($guard), true);
+
+        foreach ($manualCandidates as $name) {
+            if (! isset($existingSet[$name])) {
+                throw new AuthorizationException('One or more selected permissions do not exist for the selected guard.');
+            }
+        }
+
+        return $toEnsure;
     }
 
     public static function deleteDefinition(Model $record): bool

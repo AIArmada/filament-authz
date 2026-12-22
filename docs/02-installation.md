@@ -122,9 +122,9 @@ This creates `config/filament-authz.php` with all available options.
 
 ## Initial Setup
 
-### 1. Discover Permissions
+### 1. Discover Permissions (Optional)
 
-Scan your panel and create permissions for all Resources, Pages, and Widgets:
+Selected discovered, catalog, and custom permissions offered by the active panel are automatically persisted when saving a role in the UI. You can optionally pre-seed all permissions for Resources, Pages, and Widgets ahead of time:
 
 ```bash
 php artisan authz:discover --panel=admin --create
@@ -163,7 +163,7 @@ FilamentAuthzPlugin::make()
     ->permissionResource(false)
 ```
 
-Run discovery for each panel:
+Optionally pre-seed permissions for each panel:
 
 ```bash
 php artisan authz:discover --panel=admin --create

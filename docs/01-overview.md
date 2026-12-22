@@ -72,7 +72,7 @@ Use this package when you need authorization management inside Filament panels, 
 
 ### Discovery vs. Generation
 
-Unlike packages that rely on generated permission files, Filament Authz **dynamically discovers** your Filament entities. As you add new Resources, Pages, or Widgets, they automatically appear in the Role management UI. Run `authz:discover --create` to persist new permission rows before assigning them to a role.
+Unlike packages that rely on generated permission files, Filament Authz **dynamically discovers** your Filament entities. As you add new Resources, Pages, or Widgets, they automatically appear in the Role management UI. Selected discovered, catalog, and custom permissions offered by the active panel are persisted automatically for the role's guard when a role is saved; `authz:discover --create` remains available for optional bulk pre-seeding or auditing.
 
 ```php
 // Permissions are discovered automatically from:
@@ -152,7 +152,7 @@ public function panel(Panel $panel): Panel
         ]);
 }
 
-// 2. Discover and create permissions
+// 2. Optionally pre-seed all discovered permissions (or save roles directly in the UI)
 // php artisan authz:discover --panel=admin --create
 
 // 3. Create a super admin
