@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\FilamentAuthz\Support;
 
+use AIArmada\Authz\Features\Authorization\Api\AssignedRoleIdsQuery;
 use AIArmada\Authz\Features\Authorization\Api\RoleAdministrationApi;
 use AIArmada\Authz\Features\Authorization\Models\AuthzScope;
 use AIArmada\CommerceSupport\Data\RecordReference;
@@ -15,8 +16,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use LogicException;
 use Spatie\Permission\PermissionRegistrar;
 
 final class UserAuthzForm
@@ -249,39 +248,18 @@ final class UserAuthzForm
                 ->all();
         }
 
-        $table = (string) config('permission.table_names.model_has_roles', 'model_has_roles');
-        $modelMorphKey = (string) config('permission.column_names.model_morph_key', 'model_id');
-        $rolePivotKey = (string) $registrar->pivotRole;
-        $teamsKey = (string) $registrar->teamsKey;
-
-        $roleClass = $registrar->getRoleClass();
-        if (! is_subclass_of($roleClass, Model::class)) {
-            throw new LogicException('The configured role must extend Eloquent Model.');
+        $key = $record->getKey();
+        if (! $record->exists || $key === null || (string) $key === '') {
+            return [];
         }
 
-        $role = new $roleClass;
-        $roleTable = $role->getTable();
         $guards = (array) config('authz.guards', ['web']);
 
-        $query = DB::table($table . ' as assignments')
-            ->join($roleTable . ' as definitions', 'definitions.' . $role->getKeyName(), '=', 'assignments.' . $rolePivotKey)
-            ->where('assignments.' . $modelMorphKey, $record->getKey())
-            ->where('assignments.model_type', $record->getMorphClass())
-            ->where('definitions.guard_name', (string) ($guards[0] ?? 'web'))
-            ->where(function ($query) use ($teamsKey): void {
-                $query->whereColumn('assignments.' . $teamsKey, 'definitions.' . $teamsKey)
-                    ->orWhere(fn ($query) => $query->whereNull('assignments.' . $teamsKey)->whereNull('definitions.' . $teamsKey));
-            });
-
-        if (static::shouldRestrictToCurrentTeam((bool) $registrar->teams)) {
-            $query->where('assignments.' . $teamsKey, getPermissionsTeamId());
-        }
-
-        return array_values($query
-            ->pluck('assignments.' . $rolePivotKey)
-            ->map(static fn (mixed $roleId): string => (string) $roleId)
-            ->unique()
-            ->all());
+        return app(AssignedRoleIdsQuery::class)->forRecord(
+            new RecordReference($record->getMorphClass(), (string) $key),
+            (string) ($guards[0] ?? 'web'),
+            static::shouldRestrictToCurrentTeam(true),
+        );
     }
 
     /**
