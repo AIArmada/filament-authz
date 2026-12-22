@@ -20,10 +20,17 @@ Filament Authz provides a secure user impersonation feature that allows administ
 
 ```php
 // config/filament-authz.php
+use AIArmada\FilamentAuthz\Http\Middleware\AuthenticateImpersonation;
+
 'impersonate' => [
     'enabled' => true,
+    'middleware' => ['web', AuthenticateImpersonation::class],
 ],
 ```
+
+The `filament-authz.impersonate` and `filament-authz.impersonate.leave` routes use `filament-authz.impersonate.middleware` (default `['web', AuthenticateImpersonation::class]`). Rebuild Laravel's route cache after changing this middleware stack.
+
+`AuthenticateImpersonation` extends Laravel's `Illuminate\Auth\Middleware\Authenticate` rather than Filament's panel middleware, so it never calls `canAccessPanel()` — an impersonated user who lacks panel access can still submit `POST /filament-authz/impersonate/leave` to restore the original admin session. For leave requests (or when impersonation is already active), it checks the recorded impersonated guard first, then `authz.impersonate.guard`, then the resolved Filament panel's guard (validating each exists in `config/auth.guards`). When starting impersonation while not already impersonating, it checks the resolved Filament panel's guard (falling back to Laravel's default guard only when no valid panel guard exists), keeping cross-guard sessions isolated. Unauthenticated requests redirect to the resolved panel's login URL when the panel defines login, otherwise fall back to Laravel's configured redirect or `login` route, or return `401` cleanly when no login route exists.
 
 The authentication guard is configured in the `authz` core package:
 

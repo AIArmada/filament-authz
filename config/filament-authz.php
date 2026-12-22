@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+
+use AIArmada\FilamentAuthz\Http\Middleware\AuthenticateImpersonation;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
@@ -92,5 +94,6 @@ return [
 
     'impersonate' => [
         'enabled' => true,
+        'middleware' => ['web', AuthenticateImpersonation::class],
     ],
 ];

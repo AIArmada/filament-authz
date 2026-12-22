@@ -9,6 +9,7 @@ use AIArmada\Authz\Features\Impersonation\Queries\ImpersonationScopeGuard;
 use AIArmada\Authz\Features\Impersonation\Support\BackToUrlSanitizer;
 use AIArmada\Authz\Support\UserRoleChecker;
 use Filament\Facades\Filament;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +20,12 @@ class ImpersonateController
 {
     public function __invoke(Request $request, string $userId): RedirectResponse
     {
-        $currentUser = Filament::auth()->user();
+        abort_unless(config('filament-authz.impersonate.enabled', true), 404);
+
+        $currentUser = $request->user();
         $guard = (string) config('authz.impersonate.guard', 'web');
 
-        if ($currentUser === null) {
+        if (! $currentUser instanceof Authenticatable) {
             abort(403, 'Not authenticated');
         }
 
@@ -54,7 +57,7 @@ class ImpersonateController
             abort(403, 'This user cannot be impersonated');
         }
 
-        $backTo = BackToUrlSanitizer::sanitize(request()->header('referer') ?? Filament::getUrl());
+        $backTo = BackToUrlSanitizer::sanitize($request->header('referer') ?? self::resolveFallbackBackTo());
         $impersonateManager = app(ImpersonationApi::class);
 
         if (! $impersonateManager->take($currentUser, $targetUser, $guard, $backTo)) {
@@ -64,6 +67,33 @@ class ImpersonateController
         $redirectTo = self::sanitizeRedirectPath($request->input('redirect_to', '/'));
 
         return redirect($redirectTo)->with('status', __('filament-authz::filament-authz.impersonate.started_message', ['name' => $targetUser->name ?? $targetUser->email ?? 'User']));
+    }
+
+    private static function resolveFallbackBackTo(): string
+    {
+        $panel = Filament::getCurrentPanel();
+
+        if (! $panel instanceof Panel) {
+            $panels = Filament::getPanels();
+
+            foreach ($panels as $candidate) {
+                if ($candidate->isDefault()) {
+                    $panel = $candidate;
+
+                    break;
+                }
+            }
+
+            if (! $panel instanceof Panel && count($panels) === 1) {
+                $panel = reset($panels);
+            }
+        }
+
+        if (! $panel instanceof Panel) {
+            return '/';
+        }
+
+        return $panel->getUrl() ?? '/';
     }
 
     private static function isAuthorizedImpersonator(Authenticatable $actor): bool

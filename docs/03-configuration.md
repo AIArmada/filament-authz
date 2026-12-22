@@ -320,8 +320,11 @@ authenticates against is core config.
 
 ```php
 // config/filament-authz.php
+use AIArmada\FilamentAuthz\Http\Middleware\AuthenticateImpersonation;
+
 'impersonate' => [
     'enabled' => true,
+    'middleware' => ['web', AuthenticateImpersonation::class],
 ],
 
 // config/authz.php
@@ -330,12 +333,7 @@ authenticates against is core config.
 ],
 ```
 
-```php
-// config/filament-authz.php
-'impersonate' => [
-    'enabled' => true,
-],
-```
+`impersonate.middleware` wraps the `filament-authz.impersonate` and `filament-authz.impersonate.leave` routes. It is applied at route registration, so rebuild Laravel's route cache after changing it. The default `AuthenticateImpersonation` middleware checks the impersonated guard (or the active Filament panel guard when starting impersonation) without calling `canAccessPanel()`, redirects guests to the panel login page when available (falling back to Laravel's `login` route or `401` when none exists), and supports cross-guard sessions.
 
 When impersonation is enabled:
 - A modal allows selecting which panel to redirect to after impersonating
